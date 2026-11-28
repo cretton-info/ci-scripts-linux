@@ -141,7 +141,9 @@ else
     # DEBIAN_FRONTEND=noninteractive + force-confdef/force-confold: mantém a
     # config atual em caso de pacote com arquivo de configuração modificado, em
     # vez de ficar esperando uma resposta que nunca vem rodando via cron.
-    if DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y \
+    # NEEDRESTART_MODE=l: o needrestart só lista os serviços a reiniciar, sem
+    # abrir a tela interativa que segura a trava do apt.
+    if DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l apt-get full-upgrade -y \
         -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold"; then
         log_ok "Atualização concluída."
         marcar_execucao_ok "atualizar_sistema"
