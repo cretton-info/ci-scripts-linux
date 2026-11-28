@@ -21,6 +21,12 @@ for arg in "$@"; do
     esac
 done
 
+# apt sem perguntas: o needrestart só lista os serviços a reiniciar (não reinicia nada sozinho,
+# nem abre a tela interativa que trava o apt esperando resposta) e o dpkg mantém a config atual
+# de pacotes com arquivo de configuração modificado. A etapa 9 já avisa se falta reiniciar.
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
+APT_OPCOES=(-o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold")
+
 JOURNAL_MAX_SIZE="${JOURNAL_MAX_SIZE:-200M}"
 JOURNAL_MAX_AGE="${JOURNAL_MAX_AGE:-30d}"
 
@@ -39,7 +45,7 @@ apt-get update -y || log_warn "Alguns repositórios falharam ao atualizar, conti
 if [ "$DRY_RUN" -eq 1 ]; then
     log_info "[DRY-RUN] Simulando full-upgrade (apt-get full-upgrade -s, nada é instalado):"
     apt-get full-upgrade -s | grep -E '^(Inst|Remv|Conf)' || echo "  (nada a atualizar)"
-elif ! apt-get full-upgrade -y; then
+elif ! apt-get full-upgrade -y "${APT_OPCOES[@]}"; then
     log_warn "Falha ao atualizar alguns pacotes instalados, continuando a manutenção."
     alert_webhook "manutencao_full_upgrade" "$(hostname): apt-get full-upgrade falhou durante a manutenção."
 fi
@@ -48,7 +54,7 @@ log_info "2/9. Verificando e corrigindo pacotes quebrados..."
 if [ "$DRY_RUN" -eq 1 ]; then
     log_info "[DRY-RUN] Simulando correção de dependências (apt-get install -f -s):"
     apt-get install -f -s | grep -E '^(Inst|Remv|Conf)' || echo "  (nada quebrado)"
-elif ! apt-get install -f -y; then
+elif ! apt-get install -f -y "${APT_OPCOES[@]}"; then
     log_warn "Falha ao corrigir dependências quebradas."
     alert_webhook "manutencao_deps_quebradas" "$(hostname): apt-get install -f não conseguiu corrigir dependências quebradas."
 fi

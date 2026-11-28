@@ -63,6 +63,13 @@ Pra saber a versão instalada numa máquina: `painel` mostra no cabeçalho, ou c
 
 ### Corrigido
 
+- `manutencao_avancada.sh` e `atualizar_sistema.sh`: o `needrestart` abria a tela interativa "quais
+  serviços reiniciar?" no fim do `apt-get full-upgrade`; com o terminal esquecido aberto, o `apt`
+  ficava preso segurando a trava (num servidor, 12 dias), o que fazia falhar as atualizações
+  agendadas e bloqueava o `reboot`. Agora as etapas de pacotes rodam com
+  `DEBIAN_FRONTEND=noninteractive` e `NEEDRESTART_MODE=l` (só lista os serviços, não reinicia nada),
+  e a manutenção mantém a config atual de pacotes com arquivo modificado (`--force-confdef`/`--force-confold`),
+  como o `atualizar_sistema.sh` já fazia.
 - `status_frota.sh`: `ConnectTimeout` do SSH só cobre a fase de conexão — se o host respondia o
   handshake mas o comando remoto travava (ex.: `df` pendurado num NFS fora do ar), a checagem da
   frota inteira travava com ele, contrariando a própria promessa do script. Agora cada chamada

@@ -563,6 +563,13 @@ consultas (`apt-get -s`, `journalctl`) exigem privilégio mesmo só pra simular.
 No final: `apt-get clean`, espaço livre em `/` antes/depois, memória, e um aviso se
 `/var/run/reboot-required` existir (atualização de kernel/lib crítica pendente).
 
+**Pacotes sem perguntas, mesmo rodando no terminal:** as etapas de `apt` usam
+`DEBIAN_FRONTEND=noninteractive`, `NEEDRESTART_MODE=l` e `--force-confdef`/`--force-confold`. O
+`needrestart` só lista os serviços que precisam reiniciar, sem reiniciar nada nem abrir a tela de
+escolha; sem isso, um terminal esquecido com a tela aberta segura a trava do `apt` indefinidamente e
+faz falhar as atualizações agendadas e o `reboot`. Reinicie os serviços ou a máquina depois, pelo
+aviso do final.
+
 **Etapas puladas automaticamente** (sem travar) se a ferramenta não estiver instalada: Flatpak,
 Snap, Docker, `fstrim`, `journalctl`.
 
@@ -609,8 +616,9 @@ falha) se não houver nenhum agendamento ativo.
 
 **Atualização em si (sem `--agendar`/`--desagendar`):** `apt-get update` (continua mesmo se algum
 repositório de terceiros falhar) seguido de `apt-get full-upgrade -y` com
-`DEBIAN_FRONTEND=noninteractive` e `Dpkg::Options::="--force-confdef"`/`"--force-confold"` — mantém
-a configuração atual em vez de travar esperando resposta sobre um arquivo de config modificado,
+`DEBIAN_FRONTEND=noninteractive`, `NEEDRESTART_MODE=l` e `Dpkg::Options::="--force-confdef"`/`"--force-confold"` — mantém
+a configuração atual em vez de travar esperando resposta sobre um arquivo de config modificado, e o
+`needrestart` só lista os serviços a reiniciar (não abre a tela interativa que segura a trava do apt),
 essencial pra não enguiçar rodando sem ninguém olhando via cron. Ao final, avisa se
 `/var/run/reboot-required` existir (igual ao `manutencao_avancada.sh`).
 
